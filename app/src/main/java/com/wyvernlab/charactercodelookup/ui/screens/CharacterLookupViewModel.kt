@@ -1,8 +1,10 @@
 package com.wyvernlab.charactercodelookup.ui.screens
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wyvernlab.charactercodelookup.model.EncodingInfo
+import com.wyvernlab.charactercodelookup.util.EncodingPreferences
 import com.wyvernlab.charactercodelookup.util.getAvailableEncodings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class CharacterLookupViewModel : ViewModel() {
+class CharacterLookupViewModel(application: Application) : AndroidViewModel(application) {
     // UI state, exposed as a read-only StateFlow for Compose to observe.
     private val _uiState = MutableStateFlow(CharacterLookupUiState())
     val uiState: StateFlow<CharacterLookupUiState> = _uiState.asStateFlow()
@@ -19,21 +21,29 @@ class CharacterLookupViewModel : ViewModel() {
     // This data is static and doesn't change during the app's lifecycle.
     val allEncodings: List<EncodingInfo> = getAvailableEncodings()
 
+    // Preferences helper for persisting encoding selections.
+    private val encodingPreferences = EncodingPreferences(application)
+
     init {
-        loadDefaultEncodings()
+        loadEncodings()
     }
 
     /**
-     * Initializes the selected encodings based on which ones are marked as `isEnabledByDefault`.
+     * Loads the selected encodings from persisted preferences.
+     * If no saved selection exists (first launch), falls back to the defaults.
      */
-    private fun loadDefaultEncodings() {
+    private fun loadEncodings() {
+        val savedSelection = if (encodingPreferences.hasSavedSelection) {
+            encodingPreferences.loadSelectedEncodings()
+        } else {
+            allEncodings
+                .filter { it.isEnabledByDefault }
+                .map { it.name }
+                .toSet()
+        }
+
         _uiState.update { state ->
-            state.copy(
-                selectedEncodingNames = allEncodings
-                    .filter { it.isEnabledByDefault }
-                    .map { it.name }
-                    .toSet()
-            )
+            state.copy(selectedEncodingNames = savedSelection)
         }
     }
 
@@ -53,12 +63,13 @@ class CharacterLookupViewModel : ViewModel() {
     }
 
     /**
-     * Updates the set of selected encoding names.
+     * Updates the set of selected encoding names and persists the choice.
      * @param encodings The new set of selected encoding names.
      */
     fun updateSelectedEncodings(encodings: Set<String>) {
         viewModelScope.launch {
             _uiState.update { it.copy(selectedEncodingNames = encodings) }
+            encodingPreferences.saveSelectedEncodings(encodings)
         }
     }
 }
