@@ -39,8 +39,26 @@ class EncodingPreferences(context: Context) {
         }
     }
 
+    /**
+     * Loads the persisted display format preference.
+     * Returns true (hex) by default if nothing has been saved yet.
+     */
+    fun loadUseHex(): Boolean {
+        return prefs.getBoolean(KEY_USE_HEX, true)
+    }
+
+    /**
+     * Persists the display format preference (hex vs decimal).
+     */
+    fun saveUseHex(useHex: Boolean) {
+        prefs.edit {
+            putBoolean(KEY_USE_HEX, useHex)
+        }
+    }
+
     companion object {
         private const val PREFS_NAME = "encoding_prefs"
         private const val KEY_SELECTED_ENCODINGS = "selected_encodings"
+        private const val KEY_USE_HEX = "use_hex"
     }
 }

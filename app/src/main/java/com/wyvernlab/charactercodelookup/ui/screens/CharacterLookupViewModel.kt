@@ -25,14 +25,14 @@ class CharacterLookupViewModel(application: Application) : AndroidViewModel(appl
     private val encodingPreferences = EncodingPreferences(application)
 
     init {
-        loadEncodings()
+        loadPreferences()
     }
 
     /**
-     * Loads the selected encodings from persisted preferences.
-     * If no saved selection exists (first launch), falls back to the defaults.
+     * Loads persisted preferences (selected encodings and display format).
+     * If no saved encoding selection exists (first launch), falls back to the defaults.
      */
-    private fun loadEncodings() {
+    private fun loadPreferences() {
         val savedSelection = if (encodingPreferences.hasSavedSelection) {
             encodingPreferences.loadSelectedEncodings()
         } else {
@@ -42,8 +42,13 @@ class CharacterLookupViewModel(application: Application) : AndroidViewModel(appl
                 .toSet()
         }
 
+        val savedUseHex = encodingPreferences.loadUseHex()
+
         _uiState.update { state ->
-            state.copy(selectedEncodingNames = savedSelection)
+            state.copy(
+                selectedEncodingNames = savedSelection,
+                useHex = savedUseHex
+            )
         }
     }
 
@@ -56,10 +61,11 @@ class CharacterLookupViewModel(application: Application) : AndroidViewModel(appl
     }
 
     /**
-     * Toggles the display format between hexadecimal and decimal.
+     * Toggles the display format between hexadecimal and decimal, and persists the choice.
      */
     fun toggleFormat() {
         _uiState.update { it.copy(useHex = !it.useHex) }
+        encodingPreferences.saveUseHex(_uiState.value.useHex)
     }
 
     /**
